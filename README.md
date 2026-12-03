@@ -11,7 +11,6 @@ the [EUDI Wallet Reference Implementation project description](https://github.co
 * [Implemented features](#implemented-features)
 * [Interactions between the library, the caller and the RSSP](#interactions-between-the-library-the-caller-and-the-rssp)
 * [Document Retrieval flow](#document-retrieval-flow)
-* [Disclaimer](#disclaimer)
 * [How to contribute](#how-to-contribute)
 * [License](#license)
 
