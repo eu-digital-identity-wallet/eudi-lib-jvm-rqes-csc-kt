@@ -210,6 +210,15 @@ The interactions with the RP happen via the DocumentRetrieval client, which is a
 
 ### How to initiate the document retrieval client
 
+The samples in this section assume the following imports:
+
+```kotlin
+import com.nimbusds.jose.JWSAlgorithm
+import eu.europa.ec.eudi.documentretrieval.*
+import java.time.Clock
+import java.time.Duration
+```
+
 ```kotlin
 val config = DocumentRetrievalConfig(
     jarConfiguration = JarConfiguration(
@@ -218,8 +227,8 @@ val config = DocumentRetrievalConfig(
     clock = Clock.systemDefaultZone(),
     jarClockSkew = Duration.ofSeconds(15L),
     supportedClientIdSchemes = listOf(
-        SupportedClientIdScheme.X509SanUri.NoValidation,
-        SupportedClientIdScheme.X509SanDns.NoValidation,
+        SupportedClientIdScheme.X509SanUri { chain -> TODO("Decide whether the chain is trusted") },
+        SupportedClientIdScheme.X509SanDns { chain -> TODO("Decide whether the chain is trusted") },
     ),
 )
 
@@ -252,14 +261,12 @@ sequenceDiagram
 Given that the Caller has obtained a request URI from the RP, the Document Retrieval flow can be initiated as follows:
 
 ```kotlin
-with(client) {
-    val resolution = resolveRequestUri(requestUri)
-}
+val resolution = client.resolveRequestUri(requestUri)
 ```
 
-The `resolution` object contains a validated request object. It contains information about the documents locations, the document hashes as well as the access method for the retrieval of the documents.
+The `resolution` object is the outcome of validating and resolving the request. On success, it contains a validated request object with information about the documents locations, the document hashes as well as the access method for the retrieval of the documents.
 
-The Caller can now download the documents, compute theis hashes, and compare them with the hashes in the request object in order to ensure the integrity of the documents:
+The Caller can now download the documents, compute their hashes, and compare them with the hashes in the request object in order to ensure the integrity of the documents:
 
 ```mermaid
 sequenceDiagram
@@ -295,14 +302,15 @@ sequenceDiagram
 To send the signed documents back to the RP, the Caller can use the `dispatch` method, as follows:
 
 ```kotlin
-with(client) {
-    dispatch(
+when (resolution) {
+    is Resolution.Success -> client.dispatch(
         resolution.requestObject,
         Consensus.Positive(
-            documentWithSignature = signedDocuments.map { it.readAllBytes().decodeToString() },
+            documentWithSignature = signedDocuments.map { it.readBytes() },
             signatureObject = signatureList.signatures.map { it.value },
         ),
     )
+    is Resolution.Invalid -> TODO("Handle resolution.error")
 }
 ```
 
